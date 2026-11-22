@@ -622,6 +622,7 @@
       f(w, d, "rotateX(90deg) translateZ(" + h / 2 + "px)", rc, "rgba(255,255,255,.12)", "");
       town.appendChild(g);
       TOWN.groups.push({ el: g, x: gx(x, z), z: gz(x, z), r: Math.hypot(w, d) / 2, on: true });
+      return g;
     }
     // 雙面路牌
     function plate(text, u, v, y, w, h, fs, axis) {
@@ -671,6 +672,9 @@
       { name: "警察局", u1: -648, u2: -612, v1: -142, v2: -96, f: 3, col: "#c9d6e8", roof: "#34527a", acc: "#2f5fb0" },
       { name: "消防局", u1: -648, u2: -612, v1: -84, v2: -38, f: 3, col: "#ecd2c8", roof: "#a83a2e", acc: "#c8372d" }
     ];
+    var SO = -570;                                      // 文華高中搬到寧夏西三街以西的街區（原本在 u=18..262）
+    var SCHOOL = TOWN.school = { u1: 18 + SO, u2: 262 + SO, v1: -201, v2: -25 };
+    var SHOP = TOWN.shop = { name: "冷凍海鮮", u1: 158, u2: 214, v1: -66, v2: -28 };   // 家門口對面（重慶路北側）
     var MUS = TOWN.mus = { name: "國立自然科學博物館", u1: -540, u2: 260, v1: 445, v2: 603 };
     var PARK = TOWN.park = { name: "中仁公園", u1: -562, u2: -412, v1: 257, v2: 297 };
     var minors = ROADS.filter(function (r) { return !r[6]; });
@@ -709,7 +713,7 @@
           if (r[1] === "u") { for (var s = Math.floor(a / 300) * 300; s < b; s += 300) fr(Math.max(s, a), pos - 6, Math.min(s + 150, b), pos + 6); }
           else { for (var q = r[4] * SC; q < r[5] * SC; q += 300) fr(pos - 6, q, pos + 6, Math.min(q + 150, r[5] * SC)); }
         }
-        ctx.fillStyle = mix("#b7c79e", n); fr(18 * SC, -201 * SC, 262 * SC, -25 * SC);          // 文華高中操場草地
+        ctx.fillStyle = mix("#b7c79e", n); fr(SCHOOL.u1 * SC, SCHOOL.v1 * SC, SCHOOL.u2 * SC, SCHOOL.v2 * SC);          // 文華高中操場草地
         ctx.fillStyle = mix("#9bd49a", n); fr(PARK.u1 * SC, PARK.v1 * SC, PARK.u2 * SC, PARK.v2 * SC);   // 公園草地
         ctx.fillStyle = mix("#9bd49a", n); fr(MUS.u1 * SC, MUS.v1 * SC, MUS.u2 * SC, MUS.v2 * SC);   // 博物館綠地
         ctx.fillStyle = mix("#e8dfc6", n); fr(-470 * SC, 565 * SC, -100 * SC, 575 * SC); fr(-320 * SC, 445 * SC, -300 * SC, 480 * SC);   // 前廣場與步道
@@ -753,7 +757,7 @@
     var SOUTH_SEGS = [[-110, -18], [16, 123], [137, 198], [212, 267], [297, 520]];
     var SOUTH_ROWS = [[22, 51, 3, 5], [75, 99, 2, 4], [135, 159, 2, 4], [179, 203, 2, 4], [206, 229, 2, 3], [249, 285, 2, 4]];
     SOUTH_SEGS.forEach(function (s) { SOUTH_ROWS.forEach(function (r) { row(s[0], s[1], r[0], r[1], r[2], r[3]); }); });
-    var NORTH_SEGS = [[-110, -18], [297, 364], [390, 445], [471, 520]];
+    var NORTH_SEGS = [[-110, -18], [18, 262], [297, 364], [390, 445], [471, 520]];
     var NORTH_ROWS = [[-50, -22, 3, 5], [-98, -70, 2, 4], [-146, -118, 2, 4], [-194, -166, 2, 3]];
     NORTH_SEGS.forEach(function (s) { NORTH_ROWS.forEach(function (r) { row(s[0], s[1], r[0], r[1], r[2], r[3]); }); });
     // 寧夏路以西：甘肅路一段、寧夏西二街、寧夏西三街之間的街區（列在最後，原本房子的外觀不變）
@@ -782,7 +786,9 @@
     cands = cands.filter(function (c) {
       var onPark = c.u2 > PARK.u1 - 3 && c.u1 < PARK.u2 + 3 && c.v2 > PARK.v1 - 3 && c.v1 < PARK.v2 + 3;
       var onSt = STATIONS.some(function (q) { return c.u2 > q.u1 - 3 && c.u1 < q.u2 + 3 && c.v2 > q.v1 - 3 && c.v1 < q.v2 + 3; });
-      return !onPark && !onSt && inRegion(c.x, c.z, c.r) && c.dist > 520 + c.r * 0.7;
+      var onSch = c.v2 < 0 && c.u2 > SCHOOL.u1 - 4 && c.u1 < SCHOOL.u2 + 4 && c.v2 > SCHOOL.v1 - 4;
+      var onShop = c.u2 > SHOP.u1 - 4 && c.u1 < SHOP.u2 + 4 && c.v2 > SHOP.v1 - 4 && c.v1 < SHOP.v2 + 4;
+      return !onPark && !onSt && !onSch && !onShop && inRegion(c.x, c.z, c.r) && c.dist > 520 + c.r * 0.7;
     });
     cands.sort(function (a, b) { return a.dist - b.dist; });
     TOWN.houses = cands.length;
@@ -798,7 +804,7 @@
 
     /* ---- 文華高中（重慶路北側）---- */
     [[40, 225, -190, -155, 4, "#e8dcc0"], [40, 80, -155, -70, 4, "#e8dcc0"], [175, 250, -125, -55, 2, "#c9d3dc"]].forEach(function (s) {
-      var u1 = s[0] * SC, u2 = s[1] * SC, v1 = s[2] * SC, v2 = s[3] * SC;
+      var u1 = (s[0] + SO) * SC, u2 = (s[1] + SO) * SC, v1 = s[2] * SC, v2 = s[3] * SC;
       if (!inRegion(gx((u1 + u2) / 2, (v1 + v2) / 2), gz((u1 + u2) / 2, (v1 + v2) / 2), Math.hypot(u2 - u1, v2 - v1) / 2)) return;
       tbox(u2 - u1, s[4] * 220 + 40, v2 - v1, s[5], (u1 + u2) / 2, 0, (v1 + v2) / 2, true, "#9a6a4a");
       TOWN.boxes.push([u1, u2, v1, v2, "s"]);
@@ -810,18 +816,19 @@
       tbox(w, 70, d, "#a4a59f", (u1 + u2) / 2 * SC, 0, (v1 + v2) / 2 * SC, false, "#b9bab4");
       TOWN.boxes.push([u1 * SC - 6, u2 * SC + 6, v1 * SC - 6, v2 * SC + 6, "f"]);
     }
-    fence(18, -24, 106, -24); fence(154, -24, 262, -24);    // 南側圍牆（中間是校門）
-    fence(18, -201, 262, -201); fence(18, -201, 18, -24); fence(262, -201, 262, -24);
-    [106, 154].forEach(function (u) {
+    fence(18 + SO, -24, 106 + SO, -24); fence(154 + SO, -24, 262 + SO, -24);    // 南側圍牆（中間是校門）
+    fence(18 + SO, -201, 262 + SO, -201); fence(18 + SO, -201, 18 + SO, -24); fence(262 + SO, -201, 262 + SO, -24);
+    [106 + SO, 154 + SO].forEach(function (u) {
       var x = gx(u * SC, -24 * SC), z = gz(u * SC, -24 * SC);
       if (inRegion(x, z, 40)) tbox(36, 170, 36, "#8b8f95", u * SC, 0, -24 * SC, false, "#a9adb3");
     });
-    if (inRegion(gx(130 * SC, -24 * SC), gz(130 * SC, -24 * SC), 340)) plate("臺中市立文華高級中等學校", 130, -24, 215, 640, 90, 42, "u");
+    if (inRegion(gx((130 + SO) * SC, -24 * SC), gz((130 + SO) * SC, -24 * SC), 340)) plate("臺中市立文華高級中等學校", 130 + SO, -24, 215, 640, 90, 42, "u");
 
     /* ---- 樹 ---- */
     [[60, -34], [85, -34], [175, -34], [200, -34], [235, -34], [110, -110], [150, -110], [60, -120], [225, -100],
      [20, 18.5], [60, 18.5], [100, 18.5], [185, 18.5], [230, 18.5], [260, 18.5],
      [20, -18.5], [60, -18.5], [100, -18.5], [190, -18.5], [230, -18.5], [260, -18.5]].forEach(function (t) {
+      if (t[1] < 0) t = [t[0] + SO, t[1]];
       var u = t[0] * SC, v = t[1] * SC;
       if (!inRegion(gx(u, v), gz(u, v), 60)) return;
       tbox(18, 90, 18, "#6b4a2b", u, 0, v, false);
@@ -850,6 +857,45 @@
       TOWN.boxes.push([pu - 60, pu + 60, pv - 60, pv + 60, "s"]);
       // 長椅（矮、不擋路）
       [[-0.3, 0], [0.3, 0]].forEach(function (o) { tbox(110, 34, 30, "#8a6a4a", (cu + o[0] * (PARK.u2 - PARK.u1)) * SC, 0, (PARK.v1 + 13) * SC + 20, false, "#a88660"); });
+    })();
+
+    /* ---- 冷凍海鮮商店（家門口對面，可進入）---- */
+    (function shop() {
+      var u1 = SHOP.u1 * SC, u2 = SHOP.u2 * SC, v1 = SHOP.v1 * SC, v2 = SHOP.v2 * SC, T = 24, H = 280, DW = 170;
+      var cu = (u1 + u2) / 2, cv = (v1 + v2) / 2;
+      if (!inRegion(gx(cu, cv), gz(cu, cv), 60)) { SHOP.off = true; return; }
+      function wall(a, b, c, d, h, col, roof, y) {
+        tbox(b - a, h || H, d - c, col, (a + b) / 2, y || 0, (c + d) / 2, false, roof || col);
+        TOWN.boxes.push([a, b, c, d, "k"]);
+      }
+      var WC = "#e8f1f5", RF = "#3f7fa6";
+      wall(u1, u2, v1, v1 + T, H, WC, RF);                          // 北牆
+      wall(u1, u1 + T, v1 + T, v2 - T, H, WC, RF);                  // 西牆
+      wall(u2 - T, u2, v1 + T, v2 - T, H, WC, RF);                  // 東牆
+      wall(u1, cu - DW / 2, v2 - T, v2, H, WC, RF);                 // 南牆（左）
+      wall(cu + DW / 2, u2, v2 - T, v2, H, WC, RF);                 // 南牆（右）
+      tbox(DW + 2 * T, 50, T, "#3f7fa6", cu, H, v2 - T / 2, false, "#3f7fa6");   // 門楣
+      tbox(u2 - u1, 6, v2 - v1, "#dfeaf0", cu, 0, cv, false, "#cfe0e8");          // 室內地磚
+      SHOP.roof = tbox(u2 - u1 + 30, 26, v2 - v1 + 30, "#4a8fb8", cu, H + 50, cv, false, "#2f6f96");
+      plate("冷凍海鮮", (SHOP.u1 + SHOP.u2) / 2, SHOP.v2 + 0.3, H - 10, 520, 90, 46, "u");
+      // 冷凍櫃（沿西牆、東牆）與櫃檯
+      var ix1 = u1 + T + 20, ix2 = u2 - T - 20, iz1 = v1 + T + 20;
+      var fc = ["#f2f6f8", "#c9e4f2"], ice = ["#ff9a6b", "#ffd0b8", "#7fb6d9", "#f4a3a3", "#ffd36b"];
+      for (var i = 0; i < 3; i++) {
+        var zc = iz1 + 60 + i * 130;
+        [[ix1 + 45, 90], [ix2 - 45, 90]].forEach(function (p, k) {
+          tbox(p[1], 70, 110, fc[0], p[0], 0, zc, false, fc[1]);
+          tbox(p[1] - 14, 10, 96, ice[(i + k) % 5], p[0], 70, zc, false, ice[(i * 2 + k + 1) % 5]);
+          TOWN.boxes.push([p[0] - 45, p[0] + 45, zc - 55, zc + 55, "k"]);
+        });
+      }
+      tbox(u2 - u1 - 2 * T - 300, 90, 60, "#8a6a4a", cu, 0, v1 + T + 40, false, "#d9c3a0");   // 櫃檯
+      TOWN.boxes.push([cu - (u2 - u1 - 2 * T - 300) / 2, cu + (u2 - u1 - 2 * T - 300) / 2, v1 + T + 10, v1 + T + 70, "k"]);
+      tbox(60, 60, 60, "#f2f6f8", cu + 150, 0, v1 + T + 40, false, "#c9e4f2");                   // 收銀區小櫃
+      SHOP.in = function (x, z) {                                                                   // 角色是否在店內
+        var du = x - TX, dz = z - TZ, gu = du * CA - dz * SA, gv = du * SA + dz * CA;
+        return gu > u1 && gu < u2 && gv > v1 && gv < v2;
+      };
     })();
 
     /* ---- 國立自然科學博物館與植物園 ---- */
@@ -949,11 +995,12 @@
   var typing = function (t) { return t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); };
   var TELE = { n: [0, -360, 0, 180], w: [-360, 0, -90, 90 * -1], e: [360, 0, 90, 90], s: [0, 360, 180, 0], o: [0, -1000, 0, 180] };
   // 街道座標（地圖像素）換成世界座標
+  var SOFF = -570;
   function streetPos(u, v) {
     var U = u * TOWN.sc, V = v * TOWN.sc;
     return [TOWN.tx + U * TOWN.ca + V * TOWN.sa, TOWN.tz - U * TOWN.sa + V * TOWN.ca];
   }
-  TELE.p = streetPos(130, -10).concat([-27.8, -152.2]);   // 文華高中校門前（面向校門）
+  TELE.p = streetPos(130 + SOFF, -10).concat([-27.8, -152.2]);   // 文華高中校門前（面向校門）
   TELE.h = streetPos(282, 30).concat([-27.8, -152.2]);    // 河南路一段路口
   function freeSpot(x, z) {
     if (allowed(x, z) && !blocked(x, z)) return [x, z];
@@ -1018,7 +1065,7 @@
     g.transform(CA, -SA, SA, CA, TOWN.tx, TOWN.tz);
     g.beginPath(); g.rect(TOWN.u0, TOWN.v0, TOWN.u1 - TOWN.u0, TOWN.v1 - TOWN.v0); g.clip();
     g.fillStyle = mx("#d9d4c3"); g.fillRect(TOWN.u0, TOWN.v0, TOWN.u1 - TOWN.u0, TOWN.v1 - TOWN.v0);
-    g.fillStyle = mx("#b7c79e"); g.fillRect(18 * SC, -201 * SC, 244 * SC, 176 * SC);          // 操場草地
+    g.fillStyle = mx("#b7c79e"); g.fillRect(TOWN.school.u1 * SC, TOWN.school.v1 * SC, (TOWN.school.u2 - TOWN.school.u1) * SC, (TOWN.school.v2 - TOWN.school.v1) * SC);          // 操場草地
     function band(r, half) {
       var pos = r[2] * SC, a = r[4] * SC, b = r[5] * SC;
       if (r[1] === "u") g.fillRect(a, pos - half, b - a, half * 2); else g.fillRect(pos - half, a, half * 2, b - a);
@@ -1033,11 +1080,13 @@
     g.fillStyle = mx("#6b7078"); TOWN.roads.filter(function (r) { return r[0] === "西屯路一段"; }).forEach(function (r) { band(r, r[3] * SC); });
     TOWN.boxes.forEach(function (b) {
       var t = b[4], w = b[1] - b[0], d = b[3] - b[2];
+      if (t === "k") return;
       if (t === "t") { g.fillStyle = mx("#5a9a52"); g.beginPath(); g.arc((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, 62, 0, 6.2832); g.fill(); return; }
       g.fillStyle = mx(t === "h" ? "#ecdcb8" : t === "s" ? "#e2d0a0" : t === "p" ? "#8ec5e8" : "#8f918b");
       g.fillRect(b[0], b[2], w, d);
       if (t !== "f") { g.strokeStyle = mx("#9c8c68"); g.lineWidth = 9; g.strokeRect(b[0], b[2], w, d); }
     });
+    if (!TOWN.shop.off) { g.fillStyle = mx("#cfe6f2"); g.fillRect(TOWN.shop.u1 * SC, TOWN.shop.v1 * SC, (TOWN.shop.u2 - TOWN.shop.u1) * SC, (TOWN.shop.v2 - TOWN.shop.v1) * SC); g.strokeStyle = mx("#3f7fa6"); g.lineWidth = 12; g.strokeRect(TOWN.shop.u1 * SC, TOWN.shop.v1 * SC, (TOWN.shop.u2 - TOWN.shop.u1) * SC, (TOWN.shop.v2 - TOWN.shop.v1) * SC); }
     g.restore();
 
     // 我們的房子（世界座標、北方朝上）與北牆的門
@@ -1076,10 +1125,11 @@
       if (!pick) return;
       placed.push(pickBox); label(text, pick[0], pick[1], size, color);
     }
-    var sc = streetPos(140, -113); labelOnce("臺中市立文華高級中等學校", [sc], 28, "#1f5f2a");
+    var sc = streetPos(140 + SOFF, -113); labelOnce("臺中市立文華高級中等學校", [sc], 28, "#1f5f2a");
     var pk = streetPos((TOWN.park.u1 + TOWN.park.u2) / 2, (TOWN.park.v1 + TOWN.park.v2) / 2); labelOnce(TOWN.park.name, [pk], 30, "#1f5f2a");
     labelOnce(TOWN.mus.name, [streetPos(-320, 520)], 30, "#1f5f2a"); labelOnce("植物園", [streetPos(110, 560)], 26, "#1f5f2a");
     TOWN.stations.forEach(function (q) { if (!q.off) labelOnce(q.name, [streetPos((q.u1 + q.u2) / 2, (q.v1 + q.v2) / 2)], 28, q.acc); });
+    if (!TOWN.shop.off) labelOnce("冷凍海鮮", [streetPos((TOWN.shop.u1 + TOWN.shop.u2) / 2, TOWN.shop.v1 - 9)], 26, "#1f5f8a");
     labelOnce("房子", [[0, 0]], 40, "#4b2e18"); labelOnce("門 ↑", [[0, -745]], 26, "#8a5a00");
     var ub = [TOWN.u0 / SC, TOWN.u1 / SC], vb = [TOWN.v0 / SC, TOWN.v1 / SC];
     var order = TOWN.roads.filter(function (r) { return r[0] !== "北側道路"; })          // 圖上沒有路名的道路不標
@@ -1230,6 +1280,7 @@
     layerUpdate();
     skyUpdate();
     if (t - cullT > 250) { cullT = t; cullTown(S.x, S.z); }
+    if (TOWN.shop && TOWN.shop.roof) TOWN.shop.roof.style.visibility = TOWN.shop.in(S.x, S.z) ? "hidden" : "";
     if (ovOpen) ovUpdate();
 
     // 靠近牆面提示
