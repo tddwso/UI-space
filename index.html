@@ -103,7 +103,9 @@
   .tf { position: absolute; backface-visibility: hidden; }
   .wf { background-image: var(--win); background-size: 56px 72px; background-repeat: space; background-position: center; }
   .tp { position: absolute; }
+  .plateY { background: #fffdf4; color: #14304a; border: 3px solid #3f7fa6; white-space: pre-line; line-height: 1.3; letter-spacing: 0; font-weight: 700; border-radius: 6px; padding: 2px; text-align: center; }
   .plate { position: absolute; display: grid; place-items: center; backface-visibility: hidden; color: #fff; font: 700 28px/1 var(--font); letter-spacing: .06em; background: color-mix(in srgb, #0d6b45, #0b1020 var(--night)); border: 4px solid #fff; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .plate.pr { background: #fffdf4; color: #14304a; border: 3px solid #3f7fa6; white-space: pre-line; line-height: 1.3; letter-spacing: 0; border-radius: 6px; text-align: center; }
 
   /* ================= 房子外觀（從門外看到的外牆與屋頂） ================= */
   #sceneG { z-index: 0; } #sceneT { z-index: 1; } #scene { z-index: 2; } #sceneW { z-index: 2; }
@@ -625,13 +627,13 @@
       return g;
     }
     // 雙面路牌
-    function plate(text, u, v, y, w, h, fs, axis) {
+    function plate(text, u, v, y, w, h, fs, axis, price) {
       var g = document.createElement("div");
       g.className = "part";
       g.style.transform = "translate3d(" + u * SC + "px," + (-y) + "px," + v * SC + "px)" + (axis === "v" ? " rotateY(90deg)" : "");
       [0, 180].forEach(function (r) {
         var p = document.createElement("div");
-        p.className = "plate";
+        p.className = "plate" + (price ? " pr" : "");
         p.style.cssText = "width:" + w + "px;height:" + h + "px;left:" + (-w / 2) + "px;top:" + (-h / 2) + "px;font-size:" + fs + "px;transform:rotateY(" + r + "deg) translateZ(7px)";
         p.textContent = text;
         g.appendChild(p);
@@ -878,20 +880,57 @@
       tbox(u2 - u1, 6, v2 - v1, "#dfeaf0", cu, 0, cv, false, "#cfe0e8");          // 室內地磚
       SHOP.roof = tbox(u2 - u1 + 30, 26, v2 - v1 + 30, "#4a8fb8", cu, H + 50, cv, false, "#2f6f96");
       plate("冷凍海鮮", (SHOP.u1 + SHOP.u2) / 2, SHOP.v2 + 0.3, H - 10, 520, 90, 46, "u");
-      // 冷凍櫃（沿西牆、東牆）與櫃檯
+      // 商品：冷凍櫃（沿西牆、東牆）放 1–6 號，北牆貨架放 7–10 號，右前方是收銀台
       var ix1 = u1 + T + 20, ix2 = u2 - T - 20, iz1 = v1 + T + 20;
-      var fc = ["#f2f6f8", "#c9e4f2"], ice = ["#ff9a6b", "#ffd0b8", "#7fb6d9", "#f4a3a3", "#ffd36b"];
+      var fc = ["#f2f6f8", "#c9e4f2"];
+      function add(w, h, d, col, x, y, z, top) { tbox(w, h, d, col, x, y, z, false, top || col); }
+      var PROD = [
+        ["鮭魚輪切", "250–300g／片", "$130–165", function (x, y, z) { [-30, 0, 30].forEach(function (o) { add(26, 12, 40, "#ff8a5c", x + o, y, z, "#ffb08a"); add(26, 3, 40, "#ffd9c4", x + o, y + 12, z, "#ffd9c4"); }); }],
+        ["冷凍白蝦", "600g／盒（30/40尾）", "$165–200", function (x, y, z) { add(70, 30, 50, "#fdfdfd", x, y, z, "#f6b5a8"); add(54, 6, 34, "#f09a8c", x, y + 30, z, "#f09a8c"); }],
+        ["無刺虱目魚肚", "150–180g／片", "$75–95", function (x, y, z) { [-20, 20].forEach(function (o) { add(64, 14, 30, "#e8e2d0", x, y, z + o, "#b8c4cc"); }); }],
+        ["澎湖透抽", "300–350g／尾", "$140–175", function (x, y, z) { [-18, 18].forEach(function (o) { add(70, 16, 22, "#f0d8e8", x - 6, y, z + o, "#f7e8f2"); add(24, 10, 22, "#c98bb0", x + 38, y, z + o, "#c98bb0"); }); }],
+        ["生食級干貝", "1kg／盒（2S–4S）", "$1,550–1,850", function (x, y, z) { add(80, 36, 60, "#f4efe6", x, y, z, "#e0d8c8"); for (var i = 0; i < 5; i++) add(14, 12, 14, "#fff3dc", x - 28 + i * 14, y + 36, z + (i % 2 ? 8 : -8), "#fff3dc"); }],
+        ["鹽鯖魚片", "160–180g／片", "$42–55", function (x, y, z) { [-24, 0, 24].forEach(function (o) { add(56, 8, 18, "#9fb5c4", x, y, z + o, "#3d5a73"); }); }],
+        ["吐沙文蛤", "500–600g／包", "$65–85", function (x, y, z) { add(70, 30, 50, "#d8d0c4", x, y, z, "#cfc5b4"); for (var i = 0; i < 4; i++) add(16, 14, 16, "#bfae94", x - 24 + i * 16, y + 30, z + (i % 2 ? 8 : -8), "#a8977c"); }],
+        ["比目魚切片", "250–300g／片", "$85–110", function (x, y, z) { [-18, 18].forEach(function (o) { add(56, 8, 30, "#f6efe0", x, y, z + o, "#e8dcc4"); }); }],
+        ["去刺鯛魚片", "200g／片", "$40–52", function (x, y, z) { [-18, 18].forEach(function (o) { add(54, 8, 28, "#f7d9d2", x, y, z + o, "#e9b8ae"); }); }],
+        ["帶殼生蠔", "1kg／盒（8–10顆）", "$180–230", function (x, y, z) { add(70, 34, 50, "#6b6f66", x, y, z, "#575b53"); for (var i = 0; i < 4; i++) add(18, 12, 18, "#aab0a6", x - 24 + i * 16, y + 34, z + (i % 2 ? 8 : -8), "#8f968b"); }]
+      ];
+      function tag(p, ux, vz, y, axis) { plate(p[0] + "\n" + p[1] + "\n" + p[2], ux / SC, vz / SC, y, 112, 76, 13, axis, true); }
       for (var i = 0; i < 3; i++) {
         var zc = iz1 + 60 + i * 130;
-        [[ix1 + 45, 90], [ix2 - 45, 90]].forEach(function (p, k) {
+        [[ix1 + 45, 90, 1], [ix2 - 45, 90, -1]].forEach(function (p, k) {
+          var pr = PROD[i + 3 * k];
           tbox(p[1], 70, 110, fc[0], p[0], 0, zc, false, fc[1]);
-          tbox(p[1] - 14, 10, 96, ice[(i + k) % 5], p[0], 70, zc, false, ice[(i * 2 + k + 1) % 5]);
+          tbox(p[1] - 12, 6, 98, "#bfe0f0", p[0], 70, zc, false, "#a6d0e6");              // 玻璃冰面
+          pr[3](p[0], 76, zc);
+          tag(pr, p[0] + p[2] * 46.5, zc, 38, "v");
           TOWN.boxes.push([p[0] - 45, p[0] + 45, zc - 55, zc + 55, "k"]);
         });
       }
-      tbox(u2 - u1 - 2 * T - 300, 90, 60, "#8a6a4a", cu, 0, v1 + T + 40, false, "#d9c3a0");   // 櫃檯
-      TOWN.boxes.push([cu - (u2 - u1 - 2 * T - 300) / 2, cu + (u2 - u1 - 2 * T - 300) / 2, v1 + T + 10, v1 + T + 70, "k"]);
-      tbox(60, 60, 60, "#f2f6f8", cu + 150, 0, v1 + T + 40, false, "#c9e4f2");                   // 收銀區小櫃
+      for (var j = 0; j < 4; j++) {                                                           // 北牆貨架
+        var sx = cu - 200 + j * 130, sz = v1 + T + 24, pr = PROD[6 + j];
+        tbox(110, 120, 44, "#8a6a4a", sx, 0, sz, false, "#d9c3a0");
+        pr[3](sx, 120, sz);
+        tag(pr, sx, sz + 22.5, 62, "u");
+        TOWN.boxes.push([sx - 55, sx + 55, sz - 22, sz + 22, "k"]);
+      }
+      // 收銀台（右前方）、收銀機、店員
+      var kx1 = cu + 150, kx2 = cu + 340, kz = v1 + 462;
+      tbox(kx2 - kx1, 100, 60, "#8a6a4a", (kx1 + kx2) / 2, 0, kz, false, "#e8dcc4");
+      TOWN.boxes.push([kx1, kx2, kz - 30, kz + 30, "k"]);
+      tbox(52, 22, 40, "#2b2f36", kx1 + 50, 100, kz, false, "#3a3f48");                     // 收銀機
+      tbox(44, 26, 6, "#7fd3a0", kx1 + 50, 120, kz - 10, false, "#7fd3a0");                  // 螢幕
+      tbox(40, 10, 30, "#b9bec6", kx1 + 130, 100, kz, false, "#d2d6dc");                     // 電子秤
+      tbox(26, 8, 18, "#e6c75a", kx1 + 130, 110, kz, false, "#f1d977");
+      plate("收銀台", (kx1 + kx2) / 2 / SC, (kz + 31) / SC, 50, 150, 44, 24, "u");
+      var cz = kz - 62;                                                                       // 店員：站在收銀台後面
+      [[-9, 0], [9, 0]].forEach(function (o) { add(14, 46, 16, "#2b3340", kx1 + 50 + o[0], 0, cz, "#2b3340"); });
+      add(40, 56, 22, "#ffffff", kx1 + 50, 46, cz, "#ffffff");
+      add(10, 40, 12, "#ffffff", kx1 + 50 - 26, 54, cz, "#ffffff"); add(10, 40, 12, "#ffffff", kx1 + 50 + 26, 54, cz, "#ffffff");
+      add(30, 28, 28, "#e0b48e", kx1 + 50, 102, cz, "#e0b48e");
+      add(34, 10, 32, "#3f7fa6", kx1 + 50, 130, cz, "#3f7fa6");
+      TOWN.boxes.push([kx1 + 50 - 20, kx1 + 50 + 20, cz - 14, cz + 14, "k"]);
       SHOP.in = function (x, z) {                                                                   // 角色是否在店內
         var du = x - TX, dz = z - TZ, gu = du * CA - dz * SA, gv = du * SA + dz * CA;
         return gu > u1 && gu < u2 && gv > v1 && gv < v2;
