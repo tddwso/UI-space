@@ -677,6 +677,7 @@
     var SO = -570;                                      // 文華高中搬到寧夏西三街以西的街區（原本在 u=18..262）
     var SCHOOL = TOWN.school = { u1: 18 + SO, u2: 262 + SO, v1: -201, v2: -25 };
     var SHOP = TOWN.shop = { name: "冷凍海鮮", u1: 158, u2: 214, v1: -66, v2: -28 };   // 家門口對面（重慶路北側）
+    var SHOP2 = TOWN.shop2 = { name: "球蟒專店", u1: 104, u2: 154, v1: -66, v2: -28 };   // 冷凍海鮮店西側
     var MUS = TOWN.mus = { name: "國立自然科學博物館", u1: -540, u2: 260, v1: 445, v2: 603 };
     var PARK = TOWN.park = { name: "中仁公園", u1: -562, u2: -412, v1: 257, v2: 297 };
     var minors = ROADS.filter(function (r) { return !r[6]; });
@@ -790,7 +791,8 @@
       var onSt = STATIONS.some(function (q) { return c.u2 > q.u1 - 3 && c.u1 < q.u2 + 3 && c.v2 > q.v1 - 3 && c.v1 < q.v2 + 3; });
       var onSch = c.v2 < 0 && c.u2 > SCHOOL.u1 - 4 && c.u1 < SCHOOL.u2 + 4 && c.v2 > SCHOOL.v1 - 4;
       var onShop = c.u2 > SHOP.u1 - 4 && c.u1 < SHOP.u2 + 4 && c.v2 > SHOP.v1 - 4 && c.v1 < SHOP.v2 + 4;
-      return !onPark && !onSt && !onSch && !onShop && inRegion(c.x, c.z, c.r) && c.dist > 520 + c.r * 0.7;
+      var onShop2 = c.u2 > SHOP2.u1 - 4 && c.u1 < SHOP2.u2 + 4 && c.v2 > SHOP2.v1 - 4 && c.v1 < SHOP2.v2 + 4;
+      return !onPark && !onSt && !onSch && !onShop && !onShop2 && inRegion(c.x, c.z, c.r) && c.dist > 520 + c.r * 0.7;
     });
     cands.sort(function (a, b) { return a.dist - b.dist; });
     TOWN.houses = cands.length;
@@ -932,6 +934,86 @@
       add(34, 10, 32, "#3f7fa6", kx1 + 50, 130, cz, "#3f7fa6");
       TOWN.boxes.push([kx1 + 50 - 20, kx1 + 50 + 20, cz - 14, cz + 14, "k"]);
       SHOP.in = function (x, z) {                                                                   // 角色是否在店內
+        var du = x - TX, dz = z - TZ, gu = du * CA - dz * SA, gv = du * SA + dz * CA;
+        return gu > u1 && gu < u2 && gv > v1 && gv < v2;
+      };
+    })();
+
+
+    /* ---- 球蟒專店（冷凍海鮮店旁邊，可進入）---- */
+    (function pythonShop() {
+      var u1 = SHOP2.u1 * SC, u2 = SHOP2.u2 * SC, v1 = SHOP2.v1 * SC, v2 = SHOP2.v2 * SC, T = 24, H = 280, DW = 170;
+      var cu = (u1 + u2) / 2, cv = (v1 + v2) / 2;
+      if (!inRegion(gx(cu, cv), gz(cu, cv), 60)) { SHOP2.off = true; return; }
+      function wall(a, b, c, d) { tbox(b - a, H, d - c, WC, (a + b) / 2, 0, (c + d) / 2, false, RF); TOWN.boxes.push([a, b, c, d, "k"]); }
+      function add(w, h, d, col, x, y, z, top) { tbox(w, h, d, col, x, y, z, false, top || col); }
+      var WC = "#e3eddc", RF = "#2f6b4f";
+      wall(u1, u2, v1, v1 + T); wall(u1, u1 + T, v1 + T, v2 - T); wall(u2 - T, u2, v1 + T, v2 - T);
+      wall(u1, cu - DW / 2, v2 - T, v2); wall(cu + DW / 2, u2, v2 - T, v2);
+      tbox(DW + 2 * T, 50, T, "#2f6b4f", cu, H, v2 - T / 2, false, "#2f6b4f");
+      tbox(u2 - u1, 6, v2 - v1, "#d9e4cf", cu, 0, cv, false, "#c9d8bd");
+      SHOP2.roof = tbox(u2 - u1 + 30, 26, v2 - v1 + 30, "#3f8f68", cu, H + 50, cv, false, "#245a41");
+      plate("球蟒專店", (SHOP2.u1 + SHOP2.u2) / 2, SHOP2.v2 + 0.3, H - 10, 520, 90, 46, "u");
+      function tag(t, ux, vz, y, axis) { plate(t[0] + "\n" + t[1] + "\n" + t[2], ux / SC, vz / SC, y, 112, 76, 13, axis, true); }
+      function coil(x, y, z, base, blot) {                                                   // 盤成一團的球蟒
+        add(40, 14, 40, base, x, y, z, base); add(30, 12, 30, base, x, y + 14, z, blot); add(16, 10, 16, base, x + 4, y + 26, z - 2, base);
+        add(12, 8, 12, blot, x + 18, y + 8, z + 10, blot);                                  // 頭
+        add(6, 6, 6, "#101010", x + 25, y + 10, z + 12, "#101010");
+      }
+      // 左右兩側蛇櫃：每櫃三層，各養一隻同品系的球蟒
+      var MORPH = [
+        ["野生色 Normal", "亞成體 約1歲", "$2,500", "#4a3320", "#c79a52"],
+        ["淡彩 Pastel", "亞成體 約1歲", "$3,500", "#8a6a2a", "#f0cf6a"],
+        ["香蕉 Banana", "幼體 約6個月", "$6,000", "#d9b93a", "#f6e98a"],
+        ["白化 Albino", "幼體 約6個月", "$8,000", "#f2dc72", "#fff6cf"],
+        ["小丑 Clown", "亞成體 約1歲", "$12,000", "#6b4a2b", "#e6c58a"],
+        ["花斑 Piebald", "幼體 約6個月", "$18,000", "#f4f4f0", "#8a5a33"]
+      ];
+      var ix1 = u1 + T + 20, ix2 = u2 - T - 20, iz1 = v1 + T + 20;
+      for (var i = 0; i < 3; i++) {
+        var zc = iz1 + 60 + i * 130;
+        [[ix1 + 45, 1], [ix2 - 45, -1]].forEach(function (p, k) {
+          var m = MORPH[i + 3 * k];
+          tbox(6, 170, 110, "#6b4a2b", p[0] - p[1] * 42, 0, zc, false, "#8a6a4a");            // 背板
+          tbox(6, 170, 6, "#6b4a2b", p[0], 0, zc - 54, false, "#8a6a4a"); tbox(6, 170, 6, "#6b4a2b", p[0], 0, zc + 54, false, "#8a6a4a");
+          for (var t = 0; t < 3; t++) {
+            tbox(90, 6, 110, "#a07a52", p[0], 46 * t, zc, false, "#c9a073");                   // 層板
+            coil(p[0], 46 * t + 6, zc, m[3], m[4]);
+            tbox(3, 34, 104, "#bfe3ea", p[0] + p[1] * 44, 46 * t + 8, zc, false, "#bfe3ea");   // 玻璃前窗
+          }
+          tbox(90, 6, 110, "#a07a52", p[0], 164, zc, false, "#c9a073");
+          tag(m, p[0] + p[1] * 46.5, zc, 208, "v");
+          TOWN.boxes.push([p[0] - 45, p[0] + 45, zc - 55, zc + 55, "k"]);
+        });
+      }
+      // 北牆用品架
+      var SUP = [
+        ["躲避屋", "半圓樹脂洞穴", "$180", function (x, y, z) { add(60, 26, 44, "#8a6a4a", x, y, z, "#a98355"); add(22, 18, 6, "#2a1c10", x, y, z + 22, "#2a1c10"); }],
+        ["加熱墊", "防水 12W", "$350", function (x, y, z) { add(70, 6, 46, "#2b2f36", x, y, z, "#3a3f48"); add(20, 8, 12, "#e04a3a", x + 30, y + 6, z, "#e04a3a"); }],
+        ["椰纖墊材", "8L／包", "$120", function (x, y, z) { add(60, 40, 36, "#c9a46a", x, y, z, "#d9b87c"); add(36, 12, 4, "#4a7a3a", x, y + 14, z + 18, "#4a7a3a"); }],
+        ["冷凍鼠", "成鼠 1隻", "$15", function (x, y, z) { for (var q = 0; q < 4; q++) add(26, 12, 14, "#d9d6d0", x - 24 + q * 16, y, z + (q % 2 ? 8 : -8), "#ece9e3"); }]
+      ];
+      for (var j = 0; j < 4; j++) {
+        var sx = cu - 200 + j * 130, sz = v1 + T + 24, pr = SUP[j];
+        tbox(110, 120, 44, "#6b4a2b", sx, 0, sz, false, "#b8946a");
+        pr[3](sx, 120, sz);
+        tag(pr, sx, sz + 22.5, 62, "u");
+        TOWN.boxes.push([sx - 55, sx + 55, sz - 22, sz + 22, "k"]);
+      }
+      // 收銀台與店員
+      var kx1 = cu + 150, kx2 = cu + 340, kz = v1 + 462;
+      tbox(kx2 - kx1, 100, 60, "#6b4a2b", (kx1 + kx2) / 2, 0, kz, false, "#e8dcc4");
+      TOWN.boxes.push([kx1, kx2, kz - 30, kz + 30, "k"]);
+      add(52, 22, 40, "#2b2f36", kx1 + 50, 100, kz, "#3a3f48"); add(44, 26, 6, "#7fd3a0", kx1 + 50, 120, kz - 10);
+      add(40, 10, 30, "#b9bec6", kx1 + 130, 100, kz, "#d2d6dc");
+      plate("收銀台", (kx1 + kx2) / 2 / SC, (kz + 31) / SC, 50, 150, 44, 24, "u");
+      var cz = kz - 62;
+      [[-9, 0], [9, 0]].forEach(function (o) { add(14, 46, 16, "#2b3340", kx1 + 50 + o[0], 0, cz); });
+      add(40, 56, 22, "#3f8f68", kx1 + 50, 46, cz, "#3f8f68");
+      add(10, 40, 12, "#3f8f68", kx1 + 24, 54, cz); add(10, 40, 12, "#3f8f68", kx1 + 76, 54, cz);
+      add(30, 28, 28, "#e0b48e", kx1 + 50, 102, cz); add(34, 10, 32, "#245a41", kx1 + 50, 130, cz);
+      TOWN.boxes.push([kx1 + 30, kx1 + 70, cz - 14, cz + 14, "k"]);
+      SHOP2.in = function (x, z) {
         var du = x - TX, dz = z - TZ, gu = du * CA - dz * SA, gv = du * SA + dz * CA;
         return gu > u1 && gu < u2 && gv > v1 && gv < v2;
       };
@@ -1126,6 +1208,7 @@
       if (t !== "f") { g.strokeStyle = mx("#9c8c68"); g.lineWidth = 9; g.strokeRect(b[0], b[2], w, d); }
     });
     if (!TOWN.shop.off) { g.fillStyle = mx("#cfe6f2"); g.fillRect(TOWN.shop.u1 * SC, TOWN.shop.v1 * SC, (TOWN.shop.u2 - TOWN.shop.u1) * SC, (TOWN.shop.v2 - TOWN.shop.v1) * SC); g.strokeStyle = mx("#3f7fa6"); g.lineWidth = 12; g.strokeRect(TOWN.shop.u1 * SC, TOWN.shop.v1 * SC, (TOWN.shop.u2 - TOWN.shop.u1) * SC, (TOWN.shop.v2 - TOWN.shop.v1) * SC); }
+    if (!TOWN.shop2.off) { g.fillStyle = mx("#d3ecd6"); g.fillRect(TOWN.shop2.u1 * SC, TOWN.shop2.v1 * SC, (TOWN.shop2.u2 - TOWN.shop2.u1) * SC, (TOWN.shop2.v2 - TOWN.shop2.v1) * SC); g.strokeStyle = mx("#2f6b4f"); g.lineWidth = 12; g.strokeRect(TOWN.shop2.u1 * SC, TOWN.shop2.v1 * SC, (TOWN.shop2.u2 - TOWN.shop2.u1) * SC, (TOWN.shop2.v2 - TOWN.shop2.v1) * SC); }
     g.restore();
 
     // 我們的房子（世界座標、北方朝上）與北牆的門
@@ -1169,6 +1252,7 @@
     labelOnce(TOWN.mus.name, [streetPos(-320, 520)], 30, "#1f5f2a"); labelOnce("植物園", [streetPos(110, 560)], 26, "#1f5f2a");
     TOWN.stations.forEach(function (q) { if (!q.off) labelOnce(q.name, [streetPos((q.u1 + q.u2) / 2, (q.v1 + q.v2) / 2)], 28, q.acc); });
     if (!TOWN.shop.off) labelOnce("冷凍海鮮", [streetPos((TOWN.shop.u1 + TOWN.shop.u2) / 2, TOWN.shop.v1 - 9)], 26, "#1f5f8a");
+    if (!TOWN.shop2.off) labelOnce("球蟒專店", [streetPos((TOWN.shop2.u1 + TOWN.shop2.u2) / 2, TOWN.shop2.v1 - 9)], 26, "#245a41");
     labelOnce("房子", [[0, 0]], 40, "#4b2e18"); labelOnce("門 ↑", [[0, -745]], 26, "#8a5a00");
     var ub = [TOWN.u0 / SC, TOWN.u1 / SC], vb = [TOWN.v0 / SC, TOWN.v1 / SC];
     var order = TOWN.roads.filter(function (r) { return r[0] !== "北側道路"; })          // 圖上沒有路名的道路不標
@@ -1319,6 +1403,7 @@
     layerUpdate();
     skyUpdate();
     if (t - cullT > 250) { cullT = t; cullTown(S.x, S.z); }
+    if (TOWN.shop2 && TOWN.shop2.roof) TOWN.shop2.roof.style.visibility = TOWN.shop2.in(S.x, S.z) ? "hidden" : "";
     if (TOWN.shop && TOWN.shop.roof) TOWN.shop.roof.style.visibility = TOWN.shop.in(S.x, S.z) ? "hidden" : "";
     if (ovOpen) ovUpdate();
 
