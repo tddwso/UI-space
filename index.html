@@ -978,6 +978,24 @@
         tbox(176, 152, 3, "#2b2f36", x, 54, zf - 1, false, "#2b2f36");          // 黑色邊框
         plate(m[0] + "\n" + m[1], x / SC, (v2 + 7) / SC, 28, 160, 58, 18, "u", true);
       });
+      // 室內牆面：文字標示蒐集到的球蟒基因（資料來自網路整理，非完整，基因每年都在增加）
+      var GB = [
+        ["隱性基因 Recessive", ["Albino", "Lavender Albino", "Candy", "Axanthic", "Clown", "Piebald", "Ghost (Hypo)", "Desert Ghost", "Green Ghost", "Genetic Stripe", "Genetic Banded", "Puzzle", "Monsoon", "Rainbow", "Sunset"]],
+        ["共顯性 Co-dominant (1)", ["Pastel", "Black Pastel", "Banana", "Mojave", "Enchi", "Fire", "Cinnamon", "Yellow Belly", "Lesser", "Butter", "Ivory", "Orange Dream", "Vanilla", "Phantom", "Mocha"]],
+        ["共顯性 Co-dominant (2)", ["Chocolate", "Spotnose", "Black Head", "Sable", "Granite", "Lori Ball", "Russo", "Blue-Eyed Lucy", "Black-Eyed Lucy", "Pearl", "Scaleless", "Bamboo", "Arroyo", "GHI", "Gravel"]],
+        ["顯性 Dominant", ["Spider", "Pinstripe", "Champagne", "Calico", "Coral Glow", "Platty Daddy", "Woma", "Black Back", "Redhead", "Acid", "Stranger", "Leopard", "Desert Gene"]]
+      ];
+      var GS = [
+        ["未證實／特殊血統 Unproven lines", ["Bengal", "Black Patternless", "Burgundy", "Circus", "Inferno", "IMG", "Jungle", "Neo", "Mint Pearl", "Patternless", "Paragon", "Viper", "Ringer", "Darkness", "Goblin", "Toffee", "Mystic"]],
+        ["常見組合品系 Combos (1)", ["Blue-Eyed Leucistic", "Panda Pied", "Stormtrooper", "Firefly", "Killer Bee", "Purple Passion", "Mystic Potion", "Lemon Blast", "Dreamsicle", "Highway", "Urban Camo", "Pewter", "Spinner", "Candino"]],
+        ["常見組合品系 Combos (2)", ["Snow", "Bumblebee", "Banana Pied", "Albino Pied", "Pastel Pied", "Banana Pastel", "Cinnamon Banana", "Banana Lesser", "Lavender Champagne", "Mystic Banana", "Fire Ivory", "Super Blast", "Tiger", "Jungle Pastel", "Bongo Pastel", "Desert Enchi"]]
+      ];
+      function board(hd, list, u, v, y, w, axis) { plate(hd + "\n" + list.join(" · "), u / SC, v / SC, y, w, 252, 15, axis, true); }
+      GB.forEach(function (g, i) { board(g[0], g[1], cu - 495 + i * 330, v1 + T + 3, 150, 316, "u"); });                // 北牆
+      board(GS[0][0], GS[0][1], (u1 + T + cu - DW / 2) / 2, v2 - T - 3, 150, 560, "u");                               // 南牆內側（門的兩邊）
+      board(GS[1][0], GS[1][1], (u2 - T + cu + DW / 2) / 2, v2 - T - 3, 150, 560, "u");
+      board(GS[2][0], GS[2][1], u1 + T + 3, cv, 150, 440, "v");                                                       // 西牆
+      plate("說明\n共整理 " + (GB.concat(GS).reduce(function (a, g) { return a + g[1].length; }, 0)) + " 個名稱（單一基因與常見組合）。\n球蟒基因已有數百種且每年新增，這裡不是全部。\n部分基因的遺傳型各來源說法不一（如 Spider、Champagne、Leopard），\n且各基因還有 Super（雙基因）型，未逐一列出。\n資料來源：ball-pythons.net、MoreReptiles、Everything Reptiles、MorphMarket 社群。", (u2 - T - 3) / SC, cv / SC, 150, 440, 252, 15, "v", true);   // 東牆
       SHOP2.in = function (x, z) {
         var du = x - TX, dz = z - TZ, gu = du * CA - dz * SA, gv = du * SA + dz * CA;
         return gu > u1 && gu < u2 && gv > v1 && gv < v2;
