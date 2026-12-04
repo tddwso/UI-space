@@ -426,9 +426,10 @@
       <label>A 賣 B（元／公斤）<input id="tpa" type="number" min="0" step="any" value="200"></label>
       <label>C 最終售價（元／公斤）<input id="tpb" type="number" min="0" step="any" value="300"></label>
       <label>營業稅率（%）<input id="trt" type="number" min="0" step="any" value="5"></label>
-      <label>C 代銷佣金（% 售價）<input id="tcm" type="number" min="0" step="any" value="0"></label>
+      <label>C 代銷佣金（元／公斤）<input id="tcm" type="number" min="0" step="any" value="50"></label>
       <label>A 進口完稅價格（元／公斤）<input id="tcs" type="number" min="0" step="any" value="0"></label>
       <label>進口關稅率（%）<input id="tdu" type="number" min="0" step="any" value="0"></label>
+      <label style="grid-auto-flow:column;align-items:center;gap:6px;font-size:13px;color:#fff"><input id="tex" type="checkbox" checked style="width:auto"> 鮭魚免營業稅（未經加工生鮮／冷凍）</label>
     </div>
     <div class="pre" style="margin-top:8px">快速套用：<button data-kg="100">100 公斤</button><button data-kg="1000">1,000 公斤</button><button data-kg="10000">10,000 公斤</button></div>
     <h4>目前輸入的明細（單位：元）</h4>
@@ -976,8 +977,8 @@
       add(34, 10, 32, "#3f7fa6", kx1 + 50, 130, cz, "#3f7fa6");
       TOWN.boxes.push([kx1 + 50 - 20, kx1 + 50 + 20, cz - 14, cz + 14, "k"]);
       // 牆上的稅金試算牌（西牆：結果；東牆：說明，按 K 可開啟試算器）
-      plate("🧮 鮭魚進銷稅金（營業稅 5%）\nA 進口商 → 賣 B 行號 $200/公斤；B 委託 C 公司代銷 $300/公斤\n公式：應納稅 ＝ 銷項稅額 － 進項稅額\n　A ＝ 5%×200×公斤 － 進口已繳（成本未知先當 0）\n　B ＝ 5%×300×公斤 － 5%×200×公斤\n　C ＝ 5%×佣金（無佣金 ＝ 0）\n100 公斤：A 1,000／B 500／C 0＝合計 1,500\n1,000 公斤：A 10,000／B 5,000／C 0＝合計 15,000\n10,000 公斤：A 100,000／B 50,000／C 0＝合計 150,000", (u1 + T + 3) / SC, cv / SC, 205, 470, 150, 13, "v", true);
-      plate("📝 說明\n・合計 ＝ 最終售價 × 5%，即消費者最後負擔的稅\n・代銷貨物在 C 賣出時，視為 B 的銷售\n・C 只就佣金報稅（預設佣金 0）\n・未含所得稅、關稅、推廣貿易服務費\n\n➜ 在店內按 K（或點上方「稅金試算」）\n　可自行輸入公斤數、單價、佣金、關稅等", (u2 - T - 3) / SC, cv / SC, 205, 470, 150, 14, "v", true);
+      plate("🧮 鮭魚進銷稅金（12月）\nA 進口商 → 賣 B 行號 $200/公斤；B 委託 C 公司代銷 $300/公斤；C 佣金 $50/公斤\n未經加工的生鮮／冷凍魚：免營業稅（營業稅法§8①十九）\n　A、B：營業稅 0\n　C：只就佣金 5% ＝ 50×公斤×5%\n100 公斤：A 0／B 0／C 250\n1,000 公斤：A 0／B 0／C 2,500\n10,000 公斤：A 0／B 0／C 25,000\n（B 收到的佣金進項稅不可扣抵，當費用）", (u1 + T + 3) / SC, cv / SC, 205, 470, 150, 13, "v", true);
+      plate("📝 說明\n・若是加工調味（應稅）：B、C 各 2,500／2,500／25,000（以 1,000 公斤為例）\n・所得稅另計：公司 20%、行號併入負責人綜所稅\n・未含關稅、推廣貿易服務費\n\n➜ 在店內按 K（或點上方「稅金試算」）\n　可輸入公斤數、單價、佣金，並切換免稅／應稅", (u2 - T - 3) / SC, cv / SC, 205, 470, 150, 14, "v", true);
       SHOP.in = function (x, z) {                                                                   // 角色是否在店內
         var du = x - TX, dz = z - TZ, gu = du * CA - dz * SA, gv = du * SA + dz * CA;
         return gu > u1 && gu < u2 && gv > v1 && gv < v2;
@@ -1326,14 +1327,16 @@
     var box = $("tx"), btn = $("taxBtn");
     var f = function (n) { return Math.round(n).toLocaleString("en-US"); };
     function calc(kg, o) {
-      var r = o.rt / 100, salesA = o.pa * kg, finalS = o.pb * kg, comm = finalS * o.cm / 100;
-      var impVAT = r * o.cs * (1 + o.du / 100) * kg;
-      var A = { s: salesA, out: r * salesA, inn: impVAT }, B = { s: finalS, out: r * finalS, inn: r * salesA + r * comm }, C = { s: comm, out: r * comm, inn: 0 };
+      var r = o.rt / 100, salesA = o.pa * kg, finalS = o.pb * kg, comm = o.cm * kg, ex = o.ex;
+      var impVAT = ex ? 0 : r * o.cs * (1 + o.du / 100) * kg;
+      var A = { s: salesA, out: ex ? 0 : r * salesA, inn: impVAT };
+      var B = { s: finalS, out: ex ? 0 : r * finalS, inn: ex ? 0 : r * salesA + r * comm, nd: ex ? r * comm : 0 };   // nd：免稅商品專營者收到的佣金進項稅，不可扣抵
+      var C = { s: comm, out: r * comm, inn: 0 };
       [A, B, C].forEach(function (x) { x.net = x.out - x.inn; });
-      return { A: A, B: B, C: C, tot: A.net + B.net + C.net, duty: o.cs * o.du / 100 * kg };
+      return { A: A, B: B, C: C, tot: A.net + B.net + C.net, duty: o.cs * o.du / 100 * kg, nd: B.nd };
     }
     function val(id) { var v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : 0; }
-    function opts() { return { pa: val("tpa"), pb: val("tpb"), rt: val("trt"), cm: val("tcm"), cs: val("tcs"), du: val("tdu") }; }
+    function opts() { return { pa: val("tpa"), pb: val("tpb"), rt: val("trt"), cm: val("tcm"), cs: val("tcs"), du: val("tdu"), ex: $("tex").checked }; }
     function netTxt(n) { return n < 0 ? "留抵 " + f(-n) : f(n); }
     function render() {
       var o = opts(), kg = val("tkg"), c = calc(kg, o);
@@ -1342,19 +1345,18 @@
       }).join("");
       $("tdet").innerHTML = "<table><tr><th></th><th>銷售額</th><th>銷項稅額</th><th>進項稅額</th><th>應納營業稅</th></tr>" + rows +
         "<tr class='tot'><td>三家合計</td><td></td><td></td><td></td><td>" + netTxt(c.tot) + "</td></tr></table>" +
+        (c.nd ? "<div class='note'>B 收到 C 開的佣金發票，內含營業稅 " + f(c.nd) + " 元；B 專營免稅貨物，這筆進項<b>不能扣抵</b>，直接當成 B 的費用（不另外繳，但等於實際多負擔）。</div>" : "") +
         (c.duty ? "<div class='note'>A 另需繳進口關稅約 " + f(c.duty) + " 元（不含在上表）。</div>" : "");
       var cols = [100, 1000, 10000].map(function (k) { return [k, calc(k, o)]; });
       $("tcmp").innerHTML = "<table><tr><th>進貨數量</th><th>A 進口商</th><th>B 行號</th><th>C 公司</th><th>合計</th></tr>" +
         cols.map(function (x) { var d = x[1]; return "<tr><td>" + f(x[0]) + " 公斤</td><td>" + netTxt(d.A.net) + "</td><td>" + netTxt(d.B.net) + "</td><td>" + netTxt(d.C.net) + "</td><td><b>" + netTxt(d.tot) + "</b></td></tr>"; }).join("") + "</table>";
       $("tnote").innerHTML =
-        "<b>計算方式</b>（加值型營業稅，稅額外加在售價上）：<br>" +
-        "每一家的應納稅額 ＝ <code>銷項稅額（銷售額×稅率）</code> － <code>進項稅額（進貨額×稅率）</code>。<br>" +
-        "• A：銷售額＝A賣B單價×公斤；進項＝進口時在海關代繳的營業稅 ＝ 完稅價格（含關稅）×稅率。<br>" +
-        "• B：代銷貨物在 C 賣出時就視為 B 的銷售，所以銷售額＝最終售價×公斤；進項＝向 A 買貨的稅＋佣金的稅。<br>" +
-        "• C：只是代銷，不賣自己的貨，所以只就「佣金」收入報稅；佣金是 0 時 C 不用繳。<br>" +
-        "• 三家合計剛好等於「最終售價 × 稅率」，也就是消費者最後負擔的 5%。<br>" +
-        "<b>預設假設</b>：A 的進口成本沒有給，先當 0（A 的毛利就是整個 200 元，稅最多）；若有進口成本，請在「A 進口完稅價格」填入，A 的稅會變少、關稅也會計入。" +
-        "不含：營利事業所得稅／綜合所得稅、推廣貿易服務費、小規模營業人的定額稅率、發票作業細節。實際申報請依稅務機關或會計師意見。";
+        "<b>計算方式</b>（加值型營業稅 5%，外加）：應納稅額 ＝ <code>銷項稅額</code> － <code>進項稅額</code>。<br>" +
+        "• <b>免稅模式（預設）</b>：未經加工的生鮮、或僅去鱗皮骨內臟／切割後冷凍冷藏的魚類，依營業稅法第 8 條第 1 項第 19 款免徵營業稅（財政部「免稅適用範圍」）。所以 A、B 賣鮭魚都不用繳；C 賣的是「代銷服務」，<b>佣金</b>是應稅勞務，要開發票收 5%。<br>" +
+        "• B 專營免稅貨物，收到 C 佣金發票上的稅不能扣抵、當成費用；各家獲利的所得稅另計。<br>" +
+        "• <b>應稅模式</b>（取消打勾，例如加工調味後的鮭魚）：A 銷項 5%×A賣B價×公斤；B 銷售額＝最終售價×公斤（代銷貨物在 C 賣出時視為 B 的銷售），進項＝向 A 買貨的稅＋佣金的稅；C 只就佣金報稅。<br>" +
+        "<b>預設假設</b>：C 為代銷、佣金 50 元/公斤（B、C 各賺約 50 元/公斤）；A 進口成本、關稅都當 0。若是 C 向 B 買斷再轉賣（不是代銷），免稅商品整條鏈都不用繳營業稅。<br>" +
+        "不含：營利事業所得稅／綜合所得稅、推廣貿易服務費、小規模營業人的定額稅率、發票細節。實際申報請依稅務機關或會計師意見。";
     }
     function open() { box.hidden = false; render(); }
     function close() { box.hidden = true; }
