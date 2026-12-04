@@ -122,6 +122,22 @@
   /* 角色在屋內時隱藏外牆與屋頂：鏡頭拉遠、穿出牆外時仍看得到房間和角色（剖面效果） */
   .shell-off .wx, .shell-off .wxr { visibility: hidden; }
 
+  /* ================= 稅金試算器（海鮮店內按 K）================= */
+  .tx { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(5,8,14,.62); backdrop-filter: blur(3px); }
+  .tx[hidden] { display: none; }
+  .txp { width: min(860px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 14px 16px 16px; border-radius: 14px; color: #fff; background: rgba(22,27,34,.97); border: 1px solid rgba(255,255,255,.2); font-size: 14px; line-height: 1.55; }
+  .txp h3 { margin: 0 0 4px; font-size: 18px; } .txp h4 { margin: 14px 0 6px; font-size: 15px; color: #8fd0f0; }
+  .txp .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
+  .txp label { display: grid; gap: 3px; font-size: 12px; color: #c9d3de; }
+  .txp input { width: 110px; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; font: inherit; }
+  .txp table { width: 100%; border-collapse: collapse; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .txp th, .txp td { border: 1px solid rgba(255,255,255,.2); padding: 5px 8px; text-align: right; }
+  .txp th:first-child, .txp td:first-child { text-align: left; } .txp th { background: rgba(255,255,255,.1); }
+  .txp tr.tot td { font-weight: 700; background: rgba(143,208,240,.15); }
+  .txp .pre button { margin-right: 6px; padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; font: inherit; cursor: pointer; }
+  .txp .note { font-size: 12.5px; color: #c9d3de; } .txp code { background: rgba(255,255,255,.12); padding: 1px 5px; border-radius: 4px; }
+  .txp .x { float: right; padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; font: inherit; cursor: pointer; }
+
   /* ================= 全景地圖 ================= */
   .ov { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(5,8,14,.62); backdrop-filter: blur(3px); }
   .ov[hidden] { display: none; }
@@ -378,6 +394,7 @@
 <header class="hud hud-top">
   <div class="brand"><span class="brand-mark"></span> UI 3D 房間</div>
   <div class="spacer"></div>
+  <button class="glass" id="taxBtn" hidden title="稅金試算 (K)">🧮 稅金試算</button>
   <button class="glass" id="mapBtn" title="全景地圖 (M)">🗺 全景地圖</button>
   <button class="glass" id="resetBtn" title="重置視角 (R)">重置視角</button>
   <button class="glass" id="themeBtn" aria-label="切換淺色／深色主題">🌓 主題</button>
@@ -396,6 +413,31 @@
     <button class="glass" data-t="h">河南路<small>7</small></button>
   </div>
   <div class="help">W A S D／方向鍵 移動 · Shift 加速 · Q E 或拖曳轉視角 · 滾輪縮放 · 1–4 傳送到牆前 · 5 門外 · 6 文華高中 · 7 河南路 · M 全景地圖 · 房子、圍牆、樹和貨架都會擋住去路</div>
+</div>
+
+<div class="tx" id="tx" hidden>
+  <div class="txp" role="dialog" aria-label="鮭魚稅金試算">
+    <button class="x" id="txx">✕ 關閉</button>
+    <h3>🐟 鮭魚進銷稅金試算（營業稅）</h3>
+    <div class="note">A 進口商 → 賣給 B 行號 → B 委託 C 公司代銷給消費者。改下面任何一格，結果會立即更新。</div>
+    <h4>輸入</h4>
+    <div class="row">
+      <label>數量（公斤）<input id="tkg" type="number" min="0" step="any" value="1000"></label>
+      <label>A 賣 B（元／公斤）<input id="tpa" type="number" min="0" step="any" value="200"></label>
+      <label>C 最終售價（元／公斤）<input id="tpb" type="number" min="0" step="any" value="300"></label>
+      <label>營業稅率（%）<input id="trt" type="number" min="0" step="any" value="5"></label>
+      <label>C 代銷佣金（% 售價）<input id="tcm" type="number" min="0" step="any" value="0"></label>
+      <label>A 進口完稅價格（元／公斤）<input id="tcs" type="number" min="0" step="any" value="0"></label>
+      <label>進口關稅率（%）<input id="tdu" type="number" min="0" step="any" value="0"></label>
+    </div>
+    <div class="pre" style="margin-top:8px">快速套用：<button data-kg="100">100 公斤</button><button data-kg="1000">1,000 公斤</button><button data-kg="10000">10,000 公斤</button></div>
+    <h4>目前輸入的明細（單位：元）</h4>
+    <div id="tdet"></div>
+    <h4>100／1,000／10,000 公斤比較（其餘條件同上）</h4>
+    <div id="tcmp"></div>
+    <h4>公式與說明</h4>
+    <div class="note" id="tnote"></div>
+  </div>
 </div>
 
 <div class="ov" id="ov" hidden>
@@ -933,6 +975,9 @@
       add(30, 28, 28, "#e0b48e", kx1 + 50, 102, cz, "#e0b48e");
       add(34, 10, 32, "#3f7fa6", kx1 + 50, 130, cz, "#3f7fa6");
       TOWN.boxes.push([kx1 + 50 - 20, kx1 + 50 + 20, cz - 14, cz + 14, "k"]);
+      // 牆上的稅金試算牌（西牆：結果；東牆：說明，按 K 可開啟試算器）
+      plate("🧮 鮭魚進銷稅金（營業稅 5%）\nA 進口商 → 賣 B 行號 $200/公斤；B 委託 C 公司代銷 $300/公斤\n公式：應納稅 ＝ 銷項稅額 － 進項稅額\n　A ＝ 5%×200×公斤 － 進口已繳（成本未知先當 0）\n　B ＝ 5%×300×公斤 － 5%×200×公斤\n　C ＝ 5%×佣金（無佣金 ＝ 0）\n100 公斤：A 1,000／B 500／C 0＝合計 1,500\n1,000 公斤：A 10,000／B 5,000／C 0＝合計 15,000\n10,000 公斤：A 100,000／B 50,000／C 0＝合計 150,000", (u1 + T + 3) / SC, cv / SC, 205, 470, 150, 13, "v", true);
+      plate("📝 說明\n・合計 ＝ 最終售價 × 5%，即消費者最後負擔的稅\n・代銷貨物在 C 賣出時，視為 B 的銷售\n・C 只就佣金報稅（預設佣金 0）\n・未含所得稅、關稅、推廣貿易服務費\n\n➜ 在店內按 K（或點上方「稅金試算」）\n　可自行輸入公斤數、單價、佣金、關稅等", (u2 - T - 3) / SC, cv / SC, 205, 470, 150, 14, "v", true);
       SHOP.in = function (x, z) {                                                                   // 角色是否在店內
         var du = x - TX, dz = z - TZ, gu = du * CA - dz * SA, gv = du * SA + dz * CA;
         return gu > u1 && gu < u2 && gv > v1 && gv < v2;
@@ -1275,6 +1320,50 @@
   $("mini").addEventListener("click", openOv);
   addEventListener("resize", function () { if (ovOpen) ovSize(); });
 
+  /* ---- 稅金試算器 ---- */
+  (function taxCalc() {
+    var $ = function (id) { return document.getElementById(id); };
+    var box = $("tx"), btn = $("taxBtn");
+    var f = function (n) { return Math.round(n).toLocaleString("en-US"); };
+    function calc(kg, o) {
+      var r = o.rt / 100, salesA = o.pa * kg, finalS = o.pb * kg, comm = finalS * o.cm / 100;
+      var impVAT = r * o.cs * (1 + o.du / 100) * kg;
+      var A = { s: salesA, out: r * salesA, inn: impVAT }, B = { s: finalS, out: r * finalS, inn: r * salesA + r * comm }, C = { s: comm, out: r * comm, inn: 0 };
+      [A, B, C].forEach(function (x) { x.net = x.out - x.inn; });
+      return { A: A, B: B, C: C, tot: A.net + B.net + C.net, duty: o.cs * o.du / 100 * kg };
+    }
+    function val(id) { var v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : 0; }
+    function opts() { return { pa: val("tpa"), pb: val("tpb"), rt: val("trt"), cm: val("tcm"), cs: val("tcs"), du: val("tdu") }; }
+    function netTxt(n) { return n < 0 ? "留抵 " + f(-n) : f(n); }
+    function render() {
+      var o = opts(), kg = val("tkg"), c = calc(kg, o);
+      var rows = [["A 進口商", c.A], ["B 行號", c.B], ["C 公司（代銷）", c.C]].map(function (x) {
+        return "<tr><td>" + x[0] + "</td><td>" + f(x[1].s) + "</td><td>" + f(x[1].out) + "</td><td>" + f(x[1].inn) + "</td><td><b>" + netTxt(x[1].net) + "</b></td></tr>";
+      }).join("");
+      $("tdet").innerHTML = "<table><tr><th></th><th>銷售額</th><th>銷項稅額</th><th>進項稅額</th><th>應納營業稅</th></tr>" + rows +
+        "<tr class='tot'><td>三家合計</td><td></td><td></td><td></td><td>" + netTxt(c.tot) + "</td></tr></table>" +
+        (c.duty ? "<div class='note'>A 另需繳進口關稅約 " + f(c.duty) + " 元（不含在上表）。</div>" : "");
+      var cols = [100, 1000, 10000].map(function (k) { return [k, calc(k, o)]; });
+      $("tcmp").innerHTML = "<table><tr><th>進貨數量</th><th>A 進口商</th><th>B 行號</th><th>C 公司</th><th>合計</th></tr>" +
+        cols.map(function (x) { var d = x[1]; return "<tr><td>" + f(x[0]) + " 公斤</td><td>" + netTxt(d.A.net) + "</td><td>" + netTxt(d.B.net) + "</td><td>" + netTxt(d.C.net) + "</td><td><b>" + netTxt(d.tot) + "</b></td></tr>"; }).join("") + "</table>";
+      $("tnote").innerHTML =
+        "<b>計算方式</b>（加值型營業稅，稅額外加在售價上）：<br>" +
+        "每一家的應納稅額 ＝ <code>銷項稅額（銷售額×稅率）</code> － <code>進項稅額（進貨額×稅率）</code>。<br>" +
+        "• A：銷售額＝A賣B單價×公斤；進項＝進口時在海關代繳的營業稅 ＝ 完稅價格（含關稅）×稅率。<br>" +
+        "• B：代銷貨物在 C 賣出時就視為 B 的銷售，所以銷售額＝最終售價×公斤；進項＝向 A 買貨的稅＋佣金的稅。<br>" +
+        "• C：只是代銷，不賣自己的貨，所以只就「佣金」收入報稅；佣金是 0 時 C 不用繳。<br>" +
+        "• 三家合計剛好等於「最終售價 × 稅率」，也就是消費者最後負擔的 5%。<br>" +
+        "<b>預設假設</b>：A 的進口成本沒有給，先當 0（A 的毛利就是整個 200 元，稅最多）；若有進口成本，請在「A 進口完稅價格」填入，A 的稅會變少、關稅也會計入。" +
+        "不含：營利事業所得稅／綜合所得稅、推廣貿易服務費、小規模營業人的定額稅率、發票作業細節。實際申報請依稅務機關或會計師意見。";
+    }
+    function open() { box.hidden = false; render(); }
+    function close() { box.hidden = true; }
+    window.__tax = { open: open, close: close, toggle: function () { box.hidden ? open() : close(); }, isOpen: function () { return !box.hidden; }, btn: btn };
+    box.addEventListener("input", render);
+    box.addEventListener("click", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-kg"); if (k) { $("tkg").value = k; render(); } if (e.target === box) close(); });
+    $("txx").addEventListener("click", close); btn.addEventListener("click", open);
+  })();
+
   function resetCam() { C.yaw = 0; C.pitch = 22; C.D = 430; }
   var MOVE = { w: 1, a: 1, s: 1, d: 1, q: 1, e: 1, shift: 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1 };
   addEventListener("keydown", function (e) {
@@ -1290,7 +1379,8 @@
     else if (k === "6") teleport("p");
     else if (k === "7") teleport("h");
     else if (k === "m") toggleOv();
-    else if (k === "escape") closeOv();
+    else if (k === "k") { if (window.__tax.isOpen() || (TOWN.shop && TOWN.shop.in && TOWN.shop.in(S.x, S.z))) window.__tax.toggle(); }
+    else if (k === "escape") { closeOv(); window.__tax.close(); }
   });
   addEventListener("keyup", function (e) { K[e.key.toLowerCase()] = false; });
   addEventListener("blur", function () { K = {}; });
@@ -1387,6 +1477,7 @@
     skyUpdate();
     if (t - cullT > 250) { cullT = t; cullTown(S.x, S.z); }
     if (TOWN.shop2 && TOWN.shop2.roof) TOWN.shop2.roof.style.visibility = TOWN.shop2.in(S.x, S.z) ? "hidden" : "";
+    if (TOWN.shop && TOWN.shop.in) { var inSh = TOWN.shop.in(S.x, S.z); if (window.__tax.btn.hidden === inSh) window.__tax.btn.hidden = !inSh; }
     if (TOWN.shop && TOWN.shop.roof) TOWN.shop.roof.style.visibility = TOWN.shop.in(S.x, S.z) ? "hidden" : "";
     if (ovOpen) ovUpdate();
 
