@@ -834,7 +834,7 @@
       var onSt = STATIONS.some(function (q) { return c.u2 > q.u1 - 3 && c.u1 < q.u2 + 3 && c.v2 > q.v1 - 3 && c.v1 < q.v2 + 3; });
       var onSch = c.v2 < 0 && c.u2 > SCHOOL.u1 - 4 && c.u1 < SCHOOL.u2 + 4 && c.v2 > SCHOOL.v1 - 4;
       var onShop = c.u2 > SHOP.u1 - 4 && c.u1 < SHOP.u2 + 4 && c.v2 > SHOP.v1 - 4 && c.v1 < SHOP.v2 + 4;
-      var onBoard = c.u2 > -474 && c.u1 < -406 && c.v1 < 54 && c.v2 > 20;
+      var onBoard = c.u2 > -474 && c.u1 < -343 && c.v1 < 54 && c.v2 > 20;
       var onShop2 = c.u2 > SHOP2.u1 - 4 && c.u1 < SHOP2.u2 + 4 && c.v2 > SHOP2.v1 - 4 && c.v1 < SHOP2.v2 + 4;
       return !onPark && !onSt && !onSch && !onShop && !onShop2 && !onBoard && inRegion(c.x, c.z, c.r) && c.dist > 520 + c.r * 0.7;
     });
@@ -907,9 +907,9 @@
       [[-0.3, 0], [0.3, 0]].forEach(function (o) { tbox(110, 34, 30, "#8a6a4a", (cu + o[0] * (PARK.u2 - PARK.u1)) * SC, 0, (PARK.v1 + 13) * SC + 20, false, "#a88660"); });
     })();
 
-    /* ---- 中原地圖畫板（文華高中校門對面，原本是一棟大樓）---- */
-    (function mapBoard() {
-      var bu = -440 * SC, bv = 30 * SC, W = 763, Hh = 1013, base = 70;
+    /* ---- 中原地圖畫板（文華高中校門對面，原本是一棟大樓）：左＝手繪原圖，右＝整理後的地圖 ---- */
+    function mapBoard(uc, img, label) {
+      var bu = uc * SC, bv = 30 * SC, W = 763, Hh = 1013, base = 70;
       if (!inRegion(gx(bu, bv), gz(bu, bv), 80)) return;
       tbox(W + 50, Hh + 50, 30, "#7a5230", bu, base, bv, false, "#a07a52");                        // 木框畫板
       [-W / 2 + 40, W / 2 - 40].forEach(function (o) { tbox(40, base, 40, "#5b3d22", bu + o, 0, bv, false, "#7a5230"); });   // 兩支腳
@@ -918,13 +918,15 @@
       g.style.transform = "translate3d(" + bu + "px," + (-(base + 25 + Hh / 2)) + "px," + (bv - 17) + "px)";
       var p = document.createElement("div");
       p.className = "mapimg";
-      p.style.cssText = "position:absolute;width:" + W + "px;height:" + Hh + "px;left:" + (-W / 2) + "px;top:" + (-Hh / 2) + "px;transform:rotateY(180deg);backface-visibility:hidden;background:#f4f2ea url(zhongyuan-map.jpg) center/100% 100% no-repeat";
+      p.style.cssText = "position:absolute;width:" + W + "px;height:" + Hh + "px;left:" + (-W / 2) + "px;top:" + (-Hh / 2) + "px;transform:rotateY(180deg);backface-visibility:hidden;background:#f4f2ea url(" + img + ") center/100% 100% no-repeat";
       g.appendChild(p);
       town.appendChild(g);
       TOWN.groups.push({ el: g, x: gx(bu, bv), z: gz(bu, bv), r: 700, on: true });
       TOWN.boxes.push([bu - W / 2 - 25, bu + W / 2 + 25, bv - 20, bv + 20, "k"]);
-      TOWN.board = { u: -440, v: 30 };
-    })();
+      plate(label, uc, 30 - 1.5, 1180, 460, 70, 38, "u");                                           // 畫板上方的名牌
+    }
+    mapBoard(-440, "zhongyuan-map.jpg", "中原・手繪原圖");
+    mapBoard(-378, "zhongyuan-clean.jpg", "中原・整理後地圖");
 
     /* ---- 冷凍海鮮商店（家門口對面，可進入）---- */
     (function shop() {
